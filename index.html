@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>くわしく せつめい！なぞとき探偵</title>
+<meta name="claude:search" content="ヒントが1つずつ増えていく説明文を読んで、あてはまるカードを当てる推理ゲーム。小学2年生から中学1年生向けの3コース。くわしい説明ほど答えがしぼれることを体験できる。なぞなぞやクイズに近い。">
+<style>
+:root{color-scheme:light;--ink:#40382c;--pk:#ff6b8b;--gr:#4cc38a;--bl:#4aa8ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic",system-ui,sans-serif;background:linear-gradient(#eaf7ff,#fff3da);color:var(--ink);touch-action:manipulation;overflow:hidden;-webkit-user-select:none;user-select:none}
+*{box-sizing:border-box}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:6px 10px}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(15px,2.6vw,24px);flex:1 1 220px}
+.btn{min-height:56px;min-width:56px;border:0;border-radius:16px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:clamp(13px,1.9vw,17px);padding:0 14px;box-shadow:0 5px 0 #c9d6e0;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c9d6e0}
+.btn.on{background:var(--bl);color:#fff;box-shadow:0 5px 0 #2a7fcc}
+.btn.go{background:var(--pk);color:#fff;box-shadow:0 5px 0 #c9456a}
+.btn:disabled{opacity:.45}
+main{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;min-height:0}
+@media(orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.3fr)}}
+.box{background:#fffdf7;border:3px solid #cfe3f3;border-radius:20px;padding:8px 10px;min-height:0;display:flex;flex-direction:column;gap:6px}
+.hl{overflow:auto;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.hint{background:#fff;border:3px solid #ffd98a;border-radius:14px;padding:6px 10px;font-weight:700;font-size:clamp(13px,2vw,19px);animation:pop .25s}
+.hint b{background:#ffb020;color:#fff;border-radius:10px;padding:0 8px;margin-right:6px}
+@keyframes pop{from{transform:scale(.85)}}
+.say{display:flex;gap:8px;align-items:center;font-weight:700;font-size:clamp(12px,1.8vw,16px)}.say span{font-size:clamp(30px,5vw,44px)}
+.q{font-weight:800;font-size:clamp(15px,2.4vw,22px);text-align:center;background:#e9f6ff;border-radius:14px;padding:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;flex:1;align-content:center;min-height:0}
+.card{min-height:84px;border-radius:16px;background:#fff;border:3px solid #bfe3ff;box-shadow:0 5px 0 #9fcff2;font:inherit;font-weight:800;font-size:clamp(13px,1.9vw,18px);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.card:active{transform:translateY(4px);box-shadow:0 1px 0 #9fcff2}
+.card i{font-style:normal;font-size:clamp(28px,5vw,42px)}
+.card.x{opacity:.3;pointer-events:none;background:#eee}
+#md{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}
+#mc{background:#fffdf7;border:4px solid #cfe3f3;border-radius:24px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px}
+#mc h2{margin:0}.big{font-size:56px}.star{font-size:44px;color:#ffb020}
+.exp{background:#e9fbe9;border:3px solid #9fdca8;border-radius:16px;padding:10px;text-align:left;font-weight:600;line-height:1.7}
+.acts{display:flex;gap:8px}.acts .btn{flex:1}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:9}
+input{font:inherit;font-size:20px;font-weight:700;border:3px solid #bfe3ff;border-radius:14px;padding:12px;min-height:56px;width:100%;-webkit-user-select:text;user-select:text;background:#fff;color:var(--ink)}
+.wr{display:flex;flex-wrap:wrap;gap:6px}.wr span{background:#eee;border-radius:10px;padding:2px 10px;font-weight:700}
+</style></head><body>
+<div id="app"><header>
+<h1>🕵️ くわしく せつめい！なぞとき探偵</h1>
+<button class="btn" id="l0" onclick="start(0)"></button>
+<button class="btn" id="l1" onclick="start(1)"></button>
+<button class="btn" id="l2" onclick="start(2)"></button>
+<button class="btn" id="l3" onclick="start(3)"></button>
+<button class="btn" onclick="help()">❓</button>
+<button class="btn" id="sd" onclick="mute()">🔊</button>
+</header><main id="mn"></main></div>
+<div id="md"><div id="mc"></div></div><canvas id="cf"></canvas>
+<script>
+const PK=[
+['✏️:えんぴつ,🖊️:ボールペン,🖍️:クレヨン,🖌️:ふで','ぶんぼうぐ だよ|ほそくて ながい かたちを して いるよ|かみに かくと、こい いろの せんが かけるよ|まちがえたら、けしゴムで けせるよ'],
+['🍎:りんご,🍅:トマト,🍓:いちご,🍒:さくらんぼ','たべものだよ|あかい いろを して いる ことが おおいよ|きに なって いて、にぎりこぶしくらい おおきいよ|かわを むいて たべる ことも あるよ'],
+['🦒:きりん,🐘:ぞう,🐴:うま,🦓:しまうま','どうぶつだよ|くさや はっぱを たべるよ|あしが ながいよ|くびが とても ながくて、たかい きの はを たべるよ'],
+['🚌:バス,🚃:でんしゃ,🚲:じてんしゃ,✈️:ひこうき','のりものだよ|おおぜいの ひとが のれるよ|タイヤが ついて いるよ|みちを はしって、バスていで とまるよ'],
+['🧭:方位磁針,🌡️:温度計,⏱️:ストップウォッチ,⚖️:てんびん,🔬:けんび鏡','理科で つかう 道具だよ|手に のる くらいの 大きさだよ|電気は つかわないよ|中に 針が あって、ふるえながら 止まるよ|針の 赤い ほうが 北を 向くよ'],
+['🍙:おにぎり,🍚:ごはん,🍞:パン,🍜:ラーメン,🍣:すし','日本人が よく 食べる 食べ物だよ|お米を つかって いるよ|手で 持って 食べられるよ|三角や たわらの 形が 多いよ|のりを まいて、中に 具を 入れるよ'],
+['🐝:はち,🦋:ちょう,🐜:あり,🪲:かぶとむし,🦗:バッタ','虫の なかまだよ|はねが あって、空を とべるよ|花の ところへ 飛んで 来るよ|花の みつを あつめるよ|おしりに はりが あって、さす ことが あるよ'],
+['📚:図書館,🏥:病院,🏫:学校,🏪:お店,🏛️:美術館','町に ある 建物だよ|だれでも 入れる 場所だよ|しずかに すごす ところだよ|本が たくさん ならんで いるよ|カードを つくれば、本を 借りられるよ'],
+['🐶:いぬ,🐱:ねこ,🐰:うさぎ,🐭:ねずみ','どうぶつだよ|いえで かわれて いる ことが おおいよ|さんぽに つれて いって もらうよ|「ワンワン」と なくよ'],
+['☂️:かさ,👓:めがね,🧢:ぼうし,🧤:てぶくろ','もちものだよ|あめの ひに つかうよ|ひらいたり とじたり できるよ|あたまの うえに さして、あめを よけるよ'],
+['🌙:つき,☀️:たいよう,⭐:ほし,☁️:くも','そらに みえる ものだよ|よるに あかるく ひかって みえるよ|まるくなったり、ほそくなったり するよ|みかづきや まんげつと いう なまえも あるよ'],
+['🍌:バナナ,🍋:レモン,🌽:とうもろこし,🧀:チーズ','たべものだよ|きいろい いろを して いるよ|かわを むいて たべるよ|さるが すきな くだものと いわれるよ'],
+['🚒:消防車,🚑:救急車,🚓:パトカー,🚌:バス,🚜:トラクター','はたらく 車だよ|赤い 色を して いるよ|サイレンを ならして 走るよ|火事の 現場に かけつけるよ'],
+['🎹:ピアノ,🎸:ギター,🥁:ドラム,🎻:バイオリン,🎺:トランペット','楽器だよ|白と 黒の 鍵が ならんで いるよ|指で 鍵を おして 音を 出すよ|ふつう 88こ ある ものが 多いよ']];
+// 自由記述: ['表示名/読み/べつの書き方…','ヒント1|…|ヒント4']
+const D=[
+{n:'🌱 かんたん',t:'カードを えらんで あてよう',m:'pick',p:PK},
+{n:'🌿 ふつう',t:'わたしは だれでしょう？ もじすうヒント あり',m:'free',p:[
+['象/ぞう/ゾウ','わたしは 動物です。|わたしは 陸の 動物で いちばん 大きいと いわれます。|わたしの 鼻は 長く、手のように 使えます。|わたしの きばは「象牙」と 呼ばれます。'],
+['虹/にじ','わたしは 空に あらわれます。|わたしは 雨が 上がった あとに 見える ことが あります。|わたしを 見るには、太陽を せなかに して 立ちます。|わたしの 色は ふつう 7色と いわれます。'],
+['富士山/ふじさん/ふじ','わたしは 山です。|わたしは 日本で いちばん 高い 山です。|わたしの 高さは 3776メートルです。|わたしは 静岡県と 山梨県に またがって います。'],
+['時計/とけい','わたしは 部屋や 手首に あります。|わたしには 1から 12までの 数字が ならんで います。|わたしには 長い はりと 短い はりが あります。|わたしを 見ると、今 何時か わかります。'],
+['地球/ちきゅう','わたしは 星です。|わたしは 太陽の まわりを 回って います。|わたしの 表面の 約7割は 海です。|わたしは あなたが いま 住んで いる 星です。'],
+['太陽/たいよう','わたしは 空に 見える ものです。|わたしは 昼に かがやきます。|わたしは 地球に 光と 熱を とどけます。|わたしは 太陽系の 中心に あります。'],
+['月/つき','わたしは 空に 見える ものです。|わたしは 夜に よく 見えます。|わたしは 形が 日によって 変わって 見えます。|わたしは 地球の まわりを 回って います。'],
+['傘/かさ','わたしは 持ち物です。|わたしは 雨の 日に 使います。|わたしは ひらいたり とじたり できます。|わたしを 頭の 上に さすと、ぬれにくく なります。'],
+['郵便局/ゆうびんきょく','わたしは 町に ある 建物です。|わたしの ところでは 切手が 買えます。|わたしの ところでは 手紙や 荷物を あずかります。|わたしの 前には 赤い ポストが ある ことが 多いです。'],
+['卵/たまご/タマゴ','わたしは 食べ物です。|わたしは にわとりなどから 生まれます。|わたしは かたい からで つつまれて います。|わたしを わると、きいろと 白の 中身が 出て きます。']]},
+{n:'🌳 むずかしい',t:'小学6年生 レベル',m:'free',p:[
+['聖徳太子/しょうとくたいし/厩戸王/うまやどのおうじ','私は 飛鳥時代の 人です。|私は 推古天皇を 助けて 政治を 行いました。|私は 十七条の 憲法を 定めたと されます。|私は 遣隋使を 中国へ 送りました。'],
+['源頼朝/みなもとのよりとも/頼朝/よりとも','私は 平安時代の おわりごろの 武士です。|私は 平氏との 戦いに 勝ちました。|私は 鎌倉に 幕府を ひらきました。|私は 征夷大将軍に なりました。'],
+['徳川家康/とくがわいえやす/家康/いえやす','私は 戦国時代から 江戸時代の はじめに かけて 活やくしました。|私は 関ヶ原の 戦いで 勝ちました。|私は 江戸に 幕府を ひらきました。|私の 子孫が 約260年間 将軍を つとめました。'],
+['憲法/けんぽう/日本国憲法/にほんこくけんぽう','私は 国の もっとも 大切な きまりです。|私は 1947年に 施行されました。|私は 国民主権・基本的人権の 尊重・平和主義を 柱に しています。|私が できた 日を 記念して 5月3日は 祝日です。'],
+['てこ/テコ/梃子','私は 小さな 力で 重い ものを 動かせる しくみです。|私には 支点・力点・作用点の 3つの 点が あります。|私を 使った 道具に、はさみや くぎぬきが あります。|私は 棒が 1本 あれば 手軽に つくれます。'],
+['円周率/えんしゅうりつ/パイ/π','私は 数の ひとつです。|私は 円に かんけいが あります。|私は 約3.14です。|私は 円周の 長さを 直径で わった 数です。'],
+['台風/たいふう','私は 自然の 現象です。|私は 夏から 秋に 日本へ やって きます。|私は 南の 海の 上で 生まれます。|私の 中心には「目」が あります。'],
+['国連/こくれん/国際連合/こくさいれんごう','私は 世界の 国々が 集まる 組織です。|私は 1945年に できました。|私の 本部は アメリカの ニューヨークに あります。|私は 世界の 平和を まもる ために はたらいて います。']]},
+{n:'👹 鬼レベル',t:'ヒントだけで あてよう！ 大人も なやむ むずかしさ',m:'free',p:[
+['ベートーベン/ベートーヴェン/ルートヴィヒ・ヴァン・ベートーヴェン','わたしは 18世紀から 19世紀に かつやくした 音楽家です。|わたしは ドイツで 生まれました。|わたしは 大人に なってから 耳が 聞こえなく なりました。|わたしの 作品には「運命」や「第九」が あります。'],
+['二宮金次郎/にのみやきんじろう/二宮尊徳/にのみやそんとく/きんじろう','わたしは 江戸時代の 人です。|わたしは 小さい ころから、はたらきながら 勉強を がんばりました。|わたしは たきぎを せおって 本を 読む 姿の 像で 知られて います。|わたしの 像は、むかし 多くの 学校の 校庭に ありました。'],
+['光合成/こうごうせい','わたしは 植物の はたらきです。|わたしは 太陽の 光が あると おこります。|わたしは 二酸化炭素と 水を 使います。|わたしの おかげで デンプンと 酸素が つくられます。'],
+['三権分立/さんけんぶんりつ','わたしは 国の しくみの 考え方です。|わたしは 力が 1か所に 集まりすぎないように します。|わたしは 国会・内閣・裁判所に 役わりを 分けます。|わたしは 権力の 乱用を ふせぐ ためのものです。'],
+['ガリレオ・ガリレイ/ガリレオ/ガリレイ','わたしは 17世紀ごろの イタリアの 科学者です。|わたしは 望遠鏡で 月や 木星を 観察しました。|わたしは「それでも 地球は 動く」と 言ったと 伝えられます。|わたしは 地動説を 支持しました。'],
+['平安京/へいあんきょう','わたしは 昔の 都です。|わたしは 794年に つくられました。|わたしは 今の 京都に あたります。|わたしは 碁盤の目のように 道が 区切られて いました。'],
+['織田信長/おだのぶなが/信長/のぶなが','わたしは 戦国時代の 武将です。|わたしは 尾張の 出身です。|わたしは 長篠の戦いで 鉄砲を 活用しました。|わたしは 本能寺で 命を 落としました。'],
+['二酸化炭素/にさんかたんそ','わたしは 気体です。|わたしは 空気中に ふくまれて います。|わたしは 石灰水を 白く にごらせます。|わたしは 地球温暖化の 原因の 1つと されて います。'],
+['分数/ぶんすう','わたしは 数の あらわし方の 1つです。|わたしは 線を 引いて、上と 下に 数字を 書きます。|わたしは 全体を 等しく 分けた 一部を あらわせます。|わたしの 上の 数を 分子、下の 数を 分母と 呼びます。'],
+['夏目漱石/なつめそうせき/漱石/そうせき','わたしは 明治時代の 作家です。|わたしは 英語の 先生も して いました。|わたしの 作品には「吾輩は猫である」が あります。|わたしの 顔は、むかしの 千円札に 使われて いました。']]}];
+let lv=0,qi=0,C,H,hn,w,done,snd=1,AC,cur="",X=[];
+const $=s=>document.querySelector(s);
+function sv(){try{return JSON.parse(localStorage.ss2)||{}}catch(e){return{}}}
+function put(o){try{localStorage.ss2=JSON.stringify(o)}catch(e){}}
+function tone(f,t,d,ty,v){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),a=AC.createGain();o.type=ty||'sine';o.frequency.value=f;const s=AC.currentTime+t;a.gain.setValueAtTime(v||.2,s);a.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(a);a.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const pon=()=>{tone(700,0,.1,'triangle');tone(1000,.04,.08,'triangle')};
+const bz=()=>{tone(200,0,.25,'sawtooth',.1)};
+const fan=()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.14,.35,'triangle',.18));
+function mute(){snd=!snd;$('#sd').textContent=snd?'🔊':'🔇'}
+function start(l,next){lv=l;if(!next)qi=0;closeM();const p=D[l].p[qi];
+C=D[l].m=='free'?[]:p[0].split(',').map((s,i)=>{const[e,n]=s.split(':');return{e,n,a:i==0,x:0}}).sort(()=>Math.random()-.5);
+H=p[1].split('|');hn=1;w=0;done=0;cur='';X=[];msg='ヒントを よんで、こたえを あててね！';render()}
+let msg='';
+function render(){const d=sv();
+[0,1,2,3].forEach(i=>{const b=$('#l'+i);b.className='btn'+(i==lv?' on':'');b.textContent=D[i].n+' ★'+D[i].p.reduce((a,_,j)=>a+(d[i+'-'+j]||0),0)});
+$('#mn').innerHTML=`<div class="box"><div class="say"><span>🕵️</span>${msg}</div><div class="hl">${H.slice(0,hn).map((h,i)=>`<div class="hint"><b>${i+1}</b>${h}</div>`).join('')}</div>
+<button class="btn go" ${hn>=H.length||done?'disabled':''} onclick="more()">💡 つぎの ヒント（${hn}/${H.length}）</button></div>
+${D[lv].m=='free'?freeBox():pickBox()}`;
+const h=$('.hl');h.scrollTop=h.scrollHeight}
+function pickBox(){return `<div class="box"><div class="q">もんだい ${qi+1}/${D[lv].p.length}　これは なあに？</div><div class="cards">${C.map((c,i)=>`<button class="card${c.x?' x':''}" onclick="pick(${i})"><i>${c.e}</i>${c.n}</button>`).join('')}</div></div>`}
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]==b[j-1]?0:1));p=t}}return d[b.length]}
+function ok(a,b){if(a==b)return true;if(Math.min(a.length,b.length)<3)return false;return lev(a,b)<=(a.length>=6?2:1)}
+function esc(t){return t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function norm(t){return t.normalize('NFKC').replace(/[\s・、。,.]/g,'').replace(/(です|だよ|でしょう)$/,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).toLowerCase()}
+function freeBox(){const v=D[lv].p[qi][0].split('/');return `<div class="q">もんだい ${qi+1}/${D[lv].p.length}　わたしは だれでしょう？</div>${lv==1?`<div style="text-align:center;font-weight:700">こたえは ${norm(v[1]).length}もじ</div>`:''}<input id="in" value="${esc(cur)}" oninput="cur=this.value" onkeydown="if(event.key=='Enter'&&!event.isComposing)ans()" placeholder="こたえを かいてね（ちょっとの まちがいは OK）" autocomplete="off" autocapitalize="off" ${done?'disabled':''}><div class="acts"><button class="btn go" onclick="ans()" ${done?'disabled':''}>🔍 こたえる！</button><button class="btn" onclick="giveup()" ${done?'disabled':''}>ギブアップ</button></div><div class="wr">${X.map(x=>`<span>✖ ${esc(x)}</span>`).join('')}</div>`}
+function ans(){const v=D[lv].p[qi][0].split('/'),t=cur.trim();if(!t||done)return;if(v.some(x=>ok(norm(x),norm(t)))){C=[{e:'🎉',n:v[0],a:1,x:0}];return pick(0)}w++;X.push(t);bz();msg='ちがうみたい…つぎの ヒントも みてみよう！';render();$('#in').focus()}
+function giveup(){done=1;msg='こたえを みてみよう';render();show(`<div class="big">😢</div><h2>こたえは「${D[lv].p[qi][0].split('/')[0]}」</h2><div class="exp">🕵️ くわしい せつめい<br>${(H.join('。')+'。').replace(/。+/g,'。')}</div><div class="acts"><button class="btn" onclick="start(lv,1)">もういちど</button><button class="btn go" onclick="qi=(qi+1)%${D[lv].p.length};start(lv,1)">つぎの もんだい ▶</button></div>`)}
+function more(){if(hn<H.length){hn++;msg='ヒントが ふえたホ〜！ くわしいと しぼれるよ！';pon();render()}}
+function pick(i){if(done)return;const c=C[i];if(!c.a){c.x=1;w++;bz();msg=`「${c.n}」じゃ ないみたい…ヒントを よく よんでね`;return render()}
+done=1;const n=H.length,s=hn+w,st=D[lv].m=='free'?(s<=3?3:s<=5?2:1):(s<=Math.ceil(n/2)?3:s<=n?2:1);
+const d=sv(),k=lv+'-'+qi;d[k]=Math.max(d[k]||0,st);put(d);msg='せいかい！';render();fan();confetti();
+setTimeout(()=>show(`<div class="big">${c.e}</div><h2>せいかいは「${c.n}」！</h2><div class="star">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><b>ヒント ${hn}こ ・ まちがい ${w}かい で かいけつ！</b><div class="exp">🕵️ くわしい せつめい<br>${(H.join('。')+'。').replace(/。+/g,'。')}</div><div class="exp">💡 おおきさ・いろ・かたち・つかいかたを じゅんに いうと、あいてに つたわりやすいよ！</div><div class="acts"><button class="btn" onclick="start(lv,1)">もういちど</button><button class="btn go" onclick="qi=(qi+1)%${D[lv].p.length};start(lv,1)">つぎの もんだい ▶</button></div>`),700)}
+function show(h){$('#mc').innerHTML=h;$('#md').style.display='flex'}
+function closeM(){$('#md').style.display='none'}
+function help(){show(`<div class="big">🕵️</div><h2>あそびかた</h2><div class="exp">1. ヒントが 1つ だけ でるよ。わからない ときは「つぎの ヒント」で ふやそう。ヒントが ふえるほど くわしくなるよ。<br>2. 🌱かんたん：こたえの カードを タップ！<br>3. 🌿ふつう・🌳むずかしい・👹鬼レベル：「わたしは だれでしょう？」ヒントを よんで、こたえを じぶんで かこう！<br>4. ヒントと まちがいが すくないほど ★が ふえるよ！</div><button class="btn go" onclick="closeM();try{var d=sv();d.seen=1;put(d)}catch(e){}">はじめる！</button>`)}
+function title(){show(`<div class="big">🕵️🔎</div><h2>くわしく せつめい！<br>なぞとき探偵</h2><div>コースを えらんでね</div>${D.map((x,i)=>`<button class="btn go" onclick="start(${i})">${x.n}（${x.t}）</button>`).join('')}<button class="btn" onclick="help()">❓ あそびかた</button>`)}
+function confetti(){const c=$('#cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const P=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height/2,v:2+Math.random()*4,w:6+Math.random()*8,r:Math.random()*6,c:`hsl(${Math.random()*360},90%,60%)`,d:Math.random()*2-1}));let f=0;
+(function a(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=p.d*2;p.r+=.1;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});if(++f<220)requestAnimationFrame(a);else x.clearRect(0,0,c.width,c.height)})()}
+start(0);if(sv().seen)title();else help();
+</script></body></html>
